@@ -28,20 +28,28 @@ class FuckClipApp : Application() {
     companion object {
         private val koinInitLock = Any()
 
+        @Volatile
+        private var koinReady = false
+
         /**
-         * Ensures Koin is initialized even when a ContentProvider call arrives before Application.onCreate completes.
+         * Ensures Koin is fully initialized with all modules before returning, preventing races
+         * when a ContentProvider call on a Binder thread overlaps with Application.onCreate.
          *
-         * 确保即便在 Application.onCreate 完成前收到 ContentProvider 调用时，Koin 也已完成初始化。
+         * 确保 Koin 及其全部模块注册完毕后才返回，避免冷启动时 Binder 线程上的
+         * ContentProvider 调用与主线程 Application.onCreate 竞态读到半初始化容器。
          */
         fun ensureKoinStarted(context: Context) {
-            if (GlobalContext.getOrNull() != null) return
+            if (koinReady) return
             synchronized(koinInitLock) {
-                if (GlobalContext.getOrNull() != null) return
-                startKoin {
-                    androidLogger()
-                    androidContext(context.applicationContext ?: context)
-                    modules(appModule)
+                if (koinReady) return
+                if (GlobalContext.getOrNull() == null) {
+                    startKoin {
+                        androidLogger()
+                        androidContext(context.applicationContext ?: context)
+                        modules(appModule)
+                    }
                 }
+                koinReady = true
             }
         }
     }
