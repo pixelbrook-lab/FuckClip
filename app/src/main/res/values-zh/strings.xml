@@ -1,7 +1,7 @@
 <resources>
 
     <string name="xposed_module_description">
-        别动我的剪贴板！！！
+        别动我的剪贴板！！！（个人复刻修复版：修复冷启动/冻结/重启后「记住此选择」规则丢失，支持模块内修改即时生效与最近规则置顶）
     </string>
 
     <string name="options_search">搜索</string>
@@ -16,7 +16,7 @@
 
     <string name="dashboard_status_active">防护生效中</string>
     <string name="dashboard_status_pill">● 正常运行</string>
-    <string name="dashboard_status_desc">实时代理系统 IClipboard 接口 · 杜绝未授权读写剪贴板</string>
+    <string name="dashboard_status_desc">实时代理系统 IClipboard 接口 · 持久化规则同步与即时覆写</string>
     <string name="dashboard_stat_rules">规则配置</string>
     <string name="dashboard_stat_denied">已拦截</string>
     <string name="dashboard_stat_granted">已放行</string>

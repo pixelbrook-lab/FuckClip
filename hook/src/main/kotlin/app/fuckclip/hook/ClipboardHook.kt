@@ -383,11 +383,14 @@ internal class ClipboardHook(
             }
 
             val rawWhitelist = prefs.getString(PrefKeys.KEY_WHITELIST, null)
+            val currentRevision = prefs.getLong(PrefKeys.KEY_RULES_REVISION, 0L)
 
             synchronized(rememberedRules) {
                 val remembered = rememberedRules[packageName]
                 if (remembered != null) {
-                    if (rawWhitelist != remembered.baseRemoteWhitelist) {
+                    if (rawWhitelist != remembered.baseRemoteWhitelist ||
+                        currentRevision != remembered.baseRulesRevision
+                    ) {
                         rememberedRules.remove(packageName)
                     } else {
                         return if (isWrite) remembered.writeRule else remembered.readRule

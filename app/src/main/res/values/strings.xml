@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">FuckClip</string>
     <string name="xposed_module_description">
-        Don\'t touch my clipboard!!!
+        Don\'t touch my clipboard!!! (Personal fork fix: persistent remembered rules across cold starts/freezes/reboots, instant in-app override, recent rules pinned first)
     </string>
 
     <string name="options_search">Search</string>
@@ -16,7 +16,7 @@
 
     <string name="dashboard_status_active">Protection active</string>
     <string name="dashboard_status_pill">● Running normally</string>
-    <string name="dashboard_status_desc">Real-time IClipboard proxy · Blocks unauthorized clipboard writes and reads</string>
+    <string name="dashboard_status_desc">Real-time IClipboard proxy · Persistent rule sync &amp; instant override</string>
     <string name="dashboard_stat_rules">Configured rules</string>
     <string name="dashboard_stat_denied">Blocked</string>
     <string name="dashboard_stat_granted">Allowed</string>

@@ -105,7 +105,14 @@ data class AppItem(
      *
      * 该应用是否已保存自定义配置规则。
      */
-    val isConfigured: Boolean = false
+    val isConfigured: Boolean = false,
+
+    /**
+     * Timestamp in milliseconds when this application's rule was last saved or updated.
+     *
+     * 该应用规则最近一次保存或更新时的毫秒时间戳，用于最近修改项优先置顶。
+     */
+    val addedAt: Long = 0L
 ) {
     /**
      * Whether the application is permitted to read clipboard without prompting.
@@ -220,13 +227,15 @@ class WhitelistViewModel(
                     item.copy(
                         readRule = rule.readRule,
                         writeRule = rule.writeRule,
-                        isConfigured = true
+                        isConfigured = true,
+                        addedAt = rule.addedAt
                     )
                 } else {
                     item.copy(
                         readRule = WhitelistRule.RULE_REQUEST,
                         writeRule = WhitelistRule.RULE_REQUEST,
-                        isConfigured = false
+                        isConfigured = false,
+                        addedAt = 0L
                     )
                 }
             }
@@ -244,6 +253,7 @@ class WhitelistViewModel(
             .filter { item -> trimmedQuery.isEmpty() || item.searchIndex.contains(trimmedQuery) }
             .sortedWith(
                 compareByDescending<AppItem> { it.isConfigured }
+                    .thenByDescending { it.addedAt }
                     .thenBy { it.searchIndex }
             )
             .toList()

@@ -28,6 +28,13 @@ object PrefKeys {
     const val KEY_WHITELIST: String = "whitelist_packages"
 
     /**
+     * Monotonic revision counter bumped whenever rules are modified or reset, invalidating stale hook caches.
+     *
+     * 规则发生修改或重置时单调递增的修订版本号，用于即时失效系统钩子侧的旧内存缓存。
+     */
+    const val KEY_RULES_REVISION: String = "rules_revision"
+
+    /**
      * Preference key indicating whether rogue app frequent read throttling is globally enabled.
      *
      * 标记是否全局启用毒瘤应用频繁读取限流与防轰炸保护的配置键。

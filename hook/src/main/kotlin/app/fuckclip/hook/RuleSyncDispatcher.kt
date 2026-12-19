@@ -25,7 +25,8 @@ import java.util.concurrent.Executors
 internal data class RememberedRule(
     val readRule: Int,
     val writeRule: Int,
-    val baseRemoteWhitelist: String?
+    val baseRemoteWhitelist: String?,
+    val baseRulesRevision: Long
 )
 
 /**
@@ -57,6 +58,15 @@ internal class RuleSyncDispatcher(
             try {
                 if (syncViaProvider(context, packageName, readRule, writeRule)) {
                     module.log(Log.INFO, TAG, "Persisted rule via provider: $packageName ($readRule/$writeRule)")
+                    return@execute
+                }
+                try {
+                    Thread.sleep(PROVIDER_RETRY_DELAY_MS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+                if (syncViaProvider(context, packageName, readRule, writeRule)) {
+                    module.log(Log.INFO, TAG, "Persisted rule via provider on retry: $packageName ($readRule/$writeRule)")
                     return@execute
                 }
                 sendFallbackBroadcast(context, packageName, readRule, writeRule)
@@ -131,5 +141,6 @@ internal class RuleSyncDispatcher(
 
     private companion object {
         const val TAG = "RuleSyncDispatcher"
+        const val PROVIDER_RETRY_DELAY_MS = 250L
     }
 }

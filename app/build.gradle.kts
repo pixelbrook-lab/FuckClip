@@ -7,17 +7,10 @@ plugins {
 
 android {
     namespace = "app.fuckclip"
-    compileSdk = 35
+    compileSdk = 36
 
-    val defaultVersionName = (project.findProperty("appVersionName") as? String) ?: "1.0.1"
-    val defaultVersionCode = run {
-        val clean = defaultVersionName.trim().removePrefix("v").removePrefix("V")
-        val parts = clean.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
-        val major = parts.getOrElse(0) { 1 }
-        val minor = parts.getOrElse(1) { 0 }
-        val patch = parts.getOrElse(2) { 0 }
-        major * 10000 + minor * 100 + patch
-    }
+    val defaultVersionName = (project.findProperty("appVersionName") as? String) ?: "1.0.1-fork1"
+    val defaultVersionCode = 10002
 
     val updateCheckToken = (System.getenv("UPDATE_CHECK_TOKEN")
         ?: project.findProperty("updateCheckToken") as? String

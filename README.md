@@ -19,6 +19,19 @@
 
 <span id="简体中文"></span>
 
+## 个人复刻修复版（Fork）说明
+
+本仓库基于上游 [Cail-Gainey/FuckClip](https://github.com/Cail-Gainey/FuckClip) 复刻维护，在融合上游 PR #1 的基础上补充了面向 HyperOS / 强后台管控 ROM 的规则持久化与即时覆写修复：
+
+* **修复冷启动、冻结与重启后规则丢失**：优先经 `RuleSyncProvider`（仅放行 `SYSTEM_UID` 与自身 UID）同步唤醒并落盘至远程配置，冷启动失败自动延迟 250 ms 重试后回退至显式前台广播；
+* **修补 `onServiceBind` 冷启动竞态覆写旧规则漏洞**：完成远程白名单合并前不对外暴露 `xposedService`，避免未合并前写入的规则被旧列表覆盖；
+* **支持模块内修改/恢复默认 100% 即时生效**：新增单调递增的 `rules_revision` 修订号，每次保存、重置或导入均同步 `commit()` 并强制失效系统钩子侧内存缓存；
+* **最近修改规则自动置顶**：应用规则列表按「已配置 → 最近修改时间（`addedAt`）降序 → 名称」排序，误点弹窗「记住此选择」后可立即在列表顶部找到并修改。
+
+保留原作者 [ablist97 (nlifew)](https://github.com/nlifew) 与上游维护者 [Cail-Gainey](https://github.com/Cail-Gainey) 的版权与 [MIT License](LICENSE) 开源致谢。
+
+---
+
 ## 项目简介
 
 **FuckClip** 是一款基于现代 Android 技术栈（Kotlin 2.0、Jetpack Compose、Material 3、Koin）与 [LibXposed](https://github.com/libxposed)（API 102）重构的剪贴板隐私防护模块。
@@ -175,6 +188,17 @@ python3 tools/check_translations.py
 ---
 
 <span id="english"></span>
+
+## Personal Fork Notes
+
+This fork is maintained on top of [Cail-Gainey/FuckClip](https://github.com/Cail-Gainey/FuckClip), incorporating upstream PR #1 with additional hardening for HyperOS and aggressive background-management ROMs:
+
+- **Persistent remembered rules across cold starts, freezes, and reboots**: Persists rules via `RuleSyncProvider` (restricted to `SYSTEM_UID` and self UID) with a 250 ms retry before falling back to an explicit foreground broadcast.
+- **Fixes `onServiceBind` cold-start overwrite race**: Keeps `xposedService` hidden from rule writers until initial remote preference merging finishes.
+- **Instant in-app rule override / reset**: Bumps a monotonic `rules_revision` counter with synchronous `commit()` on every save, reset, or import to immediately invalidate stale hook-side in-memory caches.
+- **Recent rules pinned first**: Sorts configured apps by descending `addedAt` timestamp so misclicked choices appear right at the top for quick editing.
+
+Original authorship by [ablist97 (nlifew)](https://github.com/nlifew) and upstream maintenance by [Cail-Gainey](https://github.com/Cail-Gainey) are preserved under the [MIT License](LICENSE).
 
 ## Introduction (English)
 

@@ -207,6 +207,7 @@ class SettingsRepository(
 
     private fun getRemotePreferencesOrNull(): SharedPreferences? {
         if (overridePrefs != null) return overridePrefs
+        if (!remoteSynced) return null
         return xposedService?.let { service ->
             try {
                 service.getRemotePreferences(PrefKeys.PREFS_GROUP)
@@ -242,24 +243,24 @@ class SettingsRepository(
         try {
             XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
                 override fun onServiceBind(service: XposedService) {
-                    xposedService = service
                     _isActivated.value = true
                     try {
                         _frameworkName.value = service.frameworkName
                         _frameworkVersion.value = service.frameworkVersion
                     } catch (_: Throwable) {}
 
-                    // Sync remote preferences state
-                    syncPreferences(service)
+                    // Complete remote merge before exposing xposedService to prevent cold-start overwrites.
+                    val synced = syncPreferences(service)
                     synchronized(remoteSyncLock) {
-                        remoteSynced = true
+                        xposedService = service
+                        remoteSynced = synced
                         remoteSyncLock.notifyAll()
                     }
                 }
 
                 override fun onServiceDied(service: XposedService) {
-                    xposedService = null
                     synchronized(remoteSyncLock) {
+                        xposedService = null
                         remoteSynced = false
                     }
                     _isActivated.value = false
@@ -272,8 +273,8 @@ class SettingsRepository(
         }
     }
 
-    private fun syncPreferences(service: XposedService) {
-        try {
+    private fun syncPreferences(service: XposedService): Boolean {
+        return try {
             val remotePrefs = service.getRemotePreferences(PrefKeys.PREFS_GROUP)
             _masterEnabled.value = remotePrefs.getBoolean(PrefKeys.KEY_MASTER_ENABLED, _masterEnabled.value)
             _selectedLanguageTag.value = remotePrefs.getString(PrefKeys.KEY_SELECTED_LANGUAGE, _selectedLanguageTag.value) ?: ""
@@ -286,10 +287,13 @@ class SettingsRepository(
                 _readToleranceCount.value
             )
 
-            whitelistStore.sync(remotePrefs)
+            val whitelistSynced = whitelistStore.sync(remotePrefs)
             themeStore.sync(remotePrefs)
             updateStore.sync(remotePrefs)
-        } catch (_: Throwable) {}
+            whitelistSynced
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     /**
@@ -332,7 +336,7 @@ class SettingsRepository(
         packageName: String,
         readRule: Int,
         writeRule: Int,
-        waitTimeoutMs: Long = 5_000L
+        waitTimeoutMs: Long = 6_000L
     ): Boolean {
         if (whitelistStore.setPackageRule(packageName, readRule, writeRule, syncCommit = true)) {
             return true

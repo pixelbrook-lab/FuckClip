@@ -211,14 +211,19 @@ internal class ClipboardPromptManager(
         }
 
         if (remember) {
-            val baseRemoteWhitelist = try {
-                module.getRemotePreferences(PrefKeys.PREFS_GROUP).getString(PrefKeys.KEY_WHITELIST, null)
+            val remotePrefs = try {
+                module.getRemotePreferences(PrefKeys.PREFS_GROUP)
             } catch (_: Throwable) {
                 null
             }
+            val baseRemoteWhitelist = remotePrefs?.getString(PrefKeys.KEY_WHITELIST, null)
+            val baseRulesRevision = remotePrefs?.getLong(PrefKeys.KEY_RULES_REVISION, 0L) ?: 0L
             val currentPair = synchronized(rememberedRules) {
                 val remembered = rememberedRules[pending.packageName]
-                if (remembered != null && baseRemoteWhitelist == remembered.baseRemoteWhitelist) {
+                if (remembered != null &&
+                    baseRemoteWhitelist == remembered.baseRemoteWhitelist &&
+                    baseRulesRevision == remembered.baseRulesRevision
+                ) {
                     Pair(remembered.readRule, remembered.writeRule)
                 } else {
                     getRulePairFromPrefs(pending.packageName)
@@ -233,7 +238,8 @@ internal class ClipboardPromptManager(
                 rememberedRules[pending.packageName] = RememberedRule(
                     readRule = updatedPair.first,
                     writeRule = updatedPair.second,
-                    baseRemoteWhitelist = baseRemoteWhitelist
+                    baseRemoteWhitelist = baseRemoteWhitelist,
+                    baseRulesRevision = baseRulesRevision
                 )
             }
             hook.broadcastRuleUpdate(pending.packageName, updatedPair.first, updatedPair.second)

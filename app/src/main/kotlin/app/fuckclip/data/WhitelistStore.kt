@@ -77,9 +77,7 @@ internal class WhitelistStore(
                 (remoteWhitelist.isNullOrBlank() && merged.isNotEmpty())
 
             if (needsRemoteWrite) {
-                val committed = remotePrefs.edit()
-                    .putString(PrefKeys.KEY_WHITELIST, json.encodeToString(merged))
-                    .commit()
+                val committed = writeWhitelistToPrefs(remotePrefs, merged, syncCommit = true)
                 if (!committed) {
                     return false
                 }
@@ -114,7 +112,7 @@ internal class WhitelistStore(
         packageName: String,
         readRule: Int,
         writeRule: Int,
-        syncCommit: Boolean = false
+        syncCommit: Boolean = true
     ): Boolean {
         synchronized(lock) {
             val updatedList = updateListWithRule(_whitelist.value, packageName, readRule, writeRule)
@@ -218,7 +216,7 @@ internal class WhitelistStore(
                 _whitelist.value = merged
                 val remotePrefs = getRemotePreferences()
                 if (remotePrefs != null) {
-                    writeWhitelistToPrefs(remotePrefs, merged, syncCommit = false)
+                    writeWhitelistToPrefs(remotePrefs, merged, syncCommit = true)
                 } else {
                     for (rule in imported) {
                         pendingRuleUpdates.putIfAbsent(rule.packageName, rule)
@@ -287,7 +285,11 @@ internal class WhitelistStore(
         rules: List<WhitelistRule>,
         syncCommit: Boolean
     ): Boolean {
-        val editor = prefs.edit().putString(PrefKeys.KEY_WHITELIST, json.encodeToString(rules))
+        val prevRevision = prefs.getLong(PrefKeys.KEY_RULES_REVISION, 0L)
+        val nextRevision = maxOf(prevRevision + 1L, System.currentTimeMillis())
+        val editor = prefs.edit()
+            .putString(PrefKeys.KEY_WHITELIST, json.encodeToString(rules))
+            .putLong(PrefKeys.KEY_RULES_REVISION, nextRevision)
         return if (syncCommit) {
             editor.commit()
         } else {
